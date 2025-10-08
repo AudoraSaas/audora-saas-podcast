@@ -29,11 +29,11 @@ export default function NewPodcastPage() {
         return
       }
 
-      // Validate file size (max 100MB)
-      const maxSize = 100 * 1024 * 1024 // 100MB
+      // Validate file size (max 150MB)
+      const maxSize = 150 * 1024 * 1024 // 150MB
       if (selectedFile.size > maxSize) {
         console.log('File too large:', selectedFile.size)
-        alert('File size must be less than 100MB')
+        alert('File size must be less than 150MB')
         return
       }
 
@@ -136,7 +136,7 @@ export default function NewPodcastPage() {
                         {file ? file.name : 'Click to upload or drag and drop'}
                       </p>
                       <p className="text-sm text-gray-500">
-                        MP3, WAV, M4A, OGG up to 100MB
+                        MP3, WAV, M4A, OGG up to 150MB
                       </p>
                     </div>
                     <input
