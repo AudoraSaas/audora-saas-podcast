@@ -30,10 +30,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid file type. Please upload an audio file.' }, { status: 400 })
     }
 
-    // Check file size (max 100MB)
-    const maxSize = 100 * 1024 * 1024 // 100MB
+    // Check file size (max 150MB)
+    const maxSize = 150 * 1024 * 1024 // 150MB
     if (file.size > maxSize) {
-      return NextResponse.json({ error: 'File too large. Maximum size is 100MB.' }, { status: 400 })
+      return NextResponse.json({ error: 'File too large. Maximum size is 150MB.' }, { status: 400 })
     }
 
     const userIdInDb = user.id;
