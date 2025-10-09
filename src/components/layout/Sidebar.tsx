@@ -10,7 +10,7 @@ import {
   Cog6ToothIcon,
   UserCircleIcon
 } from '@heroicons/react/24/outline'
-import { UserButton } from '@clerk/nextjs'
+import { UserButton, useUser } from '@clerk/nextjs'
 
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: HomeIcon },
@@ -21,6 +21,11 @@ const navigation = [
 
 export function Sidebar() {
   const pathname = usePathname()
+  const { user } = useUser()
+
+  // Get user display name and email from Clerk
+  const displayName = `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'User'
+  const userEmail = user?.emailAddresses?.[0]?.emailAddress || ''
 
   return (
     <div className="flex h-full w-64 flex-col bg-white border-r border-gray-200">
@@ -63,11 +68,15 @@ export function Sidebar() {
       </nav>
 
       <div className="p-4 border-t border-gray-200">
-        <div className="flex items-center gap-x-4 px-2 py-2">
+        <div className="flex items-center gap-x-3 px-2 py-2">
           <UserButton afterSignOutUrl="/" />
-          <div className="text-sm">
-            <p className="font-semibold text-gray-900">Account</p>
-            <p className="text-gray-500">Manage profile</p>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-gray-900 truncate">
+              {displayName}
+            </p>
+            <p className="text-xs text-gray-500 truncate">
+              {userEmail}
+            </p>
           </div>
         </div>
       </div>
