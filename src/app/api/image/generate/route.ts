@@ -3,6 +3,7 @@ import { getAuth } from '@clerk/nextjs/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { generateCoverArt, extractKeywords } from '@/lib/openai'
 import { uploadFile, generateUserFileKey } from '@/lib/s3'
+import { upscaleImage } from '@/lib/imageUpscaler'
 import { CoverArtResponse, CoverArtGenerationOptions } from '@/types'
 
 export async function POST(request: NextRequest) {
@@ -71,24 +72,37 @@ export async function POST(request: NextRequest) {
 
     try {
       // Generate cover art URLs using OpenAI DALL-E
-      const imageUrls = await generateCoverArt(options.prompt, options.style)
+      console.log('Generating cover art with options:', options)
+      const imageUrls = await generateCoverArt(options.prompt, options.style, options.numberOfImages)
 
       const uploadedImages = []
 
       // Upload each generated image to S3
       for (let i = 0; i < imageUrls.length; i++) {
         const imageUrl = imageUrls[i]
+        console.log(`Processing image ${i + 1}/${imageUrls.length}:`, imageUrl)
 
         // Download image from OpenAI
         const imageResponse = await fetch(imageUrl)
-        const imageBuffer = Buffer.from(await imageResponse.arrayBuffer())
+        if (!imageResponse.ok) {
+          throw new Error(`Failed to download image from OpenAI: ${imageResponse.statusText}`)
+        }
+        const originalImageBuffer = Buffer.from(await imageResponse.arrayBuffer())
+        console.log(`Downloaded image ${i + 1}, size: ${originalImageBuffer.length} bytes`)
+
+        // Upscale image to meet Apple Podcasts specifications (1400x1400px minimum)
+        const upscaledBuffer = await upscaleImage(originalImageBuffer, 1400, 1400)
+        console.log(`Upscaled image ${i + 1}, size: ${upscaledBuffer.length} bytes`)
 
         // Upload to S3
-        const imageKey = generateUserFileKey(user.id, 'images', `${podcastId}-cover-${i + 1}.png`)
-        const uploadedUrl = await uploadFile(imageKey, imageBuffer, 'image/png')
+        const imageKey = generateUserFileKey(user.id, 'images', `${podcastId}-cover-${i + 1}-1400px.png`)
+        console.log(`Uploading image ${i + 1} to S3 with key:`, imageKey)
+        const uploadedUrl = await uploadFile(imageKey, upscaledBuffer, 'image/png')
+        console.log(`Successfully uploaded image ${i + 1} to:`, uploadedUrl.url)
 
         // Save to database
-        const { data: coverArt } = await supabaseAdmin
+        console.log(`Saving image ${i + 1} to database...`)
+        const { data: coverArt, error: dbError } = await supabaseAdmin
           .from('cover_arts')
           .insert([
             {
@@ -103,13 +117,21 @@ export async function POST(request: NextRequest) {
           .select()
           .single()
 
+        if (dbError) {
+          console.error(`Database error for image ${i + 1}:`, dbError)
+          throw new Error(`Failed to save cover art to database: ${dbError.message}`)
+        }
+
         if (coverArt) {
+          console.log(`Successfully saved image ${i + 1} with ID:`, coverArt.id)
           uploadedImages.push({
             url: uploadedUrl.url,
             key: imageKey,
             prompt: options.prompt,
             style: options.style
           })
+        } else {
+          console.error(`Failed to save image ${i + 1} to database`)
         }
       }
 

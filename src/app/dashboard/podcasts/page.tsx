@@ -31,7 +31,7 @@ export default async function PodcastsPage() {
     redirect('/sign-in')
   }
 
-  const user = await getCurrentUserFromServer(userId)
+  const user = await getCurrentUserFromServer()
   const podcasts = await getUserPodcasts(user!.id)
 
   return <PodcastsClient initialPodcasts={podcasts} />
