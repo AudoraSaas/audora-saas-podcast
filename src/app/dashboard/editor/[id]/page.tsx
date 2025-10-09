@@ -241,7 +241,7 @@ export default function EditorPage() {
         // For free plan, replace existing images instead of adding them
         if (userPlan === 'free') {
           setCoverArts(prev => {
-            const updated = [...prev, ...newCoverArts]
+            const updated = [...newCoverArts] // Replace all images for free plan
             console.log('Updated cover arts state (free plan):', updated) // Debug log
             return updated
           })
@@ -258,7 +258,7 @@ export default function EditorPage() {
         setTimeout(() => {
           console.log('Reloading podcast data to get real IDs...')
           loadPodcast()
-        }, 3000) // Wait longer for the database to be updated
+        }, 1500) // Reduced delay for better UX
       } else {
         const errorData = await response.json()
         console.error('Cover art generation failed:', errorData)

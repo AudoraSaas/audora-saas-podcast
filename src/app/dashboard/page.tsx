@@ -93,7 +93,7 @@ export default async function DashboardPage() {
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
           <p className="text-gray-600 mt-2">
-            Welcome back, {user?.full_name || 'User'}! Let's create something amazing.
+            Welcome back, {user?.fullName || 'User'}! Let's create something amazing.
           </p>
         </div>
 
@@ -143,7 +143,7 @@ export default async function DashboardPage() {
               <PlusIcon className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold capitalize">{user?.subscription_tier || 'Free'}</div>
+              <div className="text-2xl font-bold capitalize">{user?.subscriptionTier || 'Free'}</div>
               <p className="text-xs text-muted-foreground">
                 <Link href="/dashboard/settings" className="text-primary hover:underline">
                   Upgrade to Pro

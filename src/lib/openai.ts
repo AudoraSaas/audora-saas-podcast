@@ -53,33 +53,25 @@ export async function generateSummary(transcript: string): Promise<string> {
   return completion.choices[0].message.content || ''
 }
 
-export async function generateCoverArt(prompt: string, style: string = 'digital art'): Promise<string[]> {
-  const stylePrompt = `Create a podcast cover art in ${style} style: ${prompt}`
+export async function generateCoverArt(prompt: string, style: string = 'digital art', numberOfImages: number = 3): Promise<string[]> {
+  const stylePrompt = `Create a podcast cover art in ${style} style: ${prompt}. The image should be professional, high-quality, and suitable for Apple Podcasts specifications (minimum 1400x1400 pixels).`
 
-  const images = await Promise.all([
-    openai.images.generate({
-      model: 'dall-e-3',
-      prompt: stylePrompt,
-      size: '1024x1024',
-      quality: 'standard',
-      n: 1,
-    }),
-    openai.images.generate({
-      model: 'dall-e-3',
-      prompt: `${stylePrompt}, variation 2`,
-      size: '1024x1024',
-      quality: 'standard',
-      n: 1,
-    }),
-    openai.images.generate({
-      model: 'dall-e-3',
-      prompt: `${stylePrompt}, variation 3`,
-      size: '1024x1024',
-      quality: 'standard',
-      n: 1,
-    })
-  ])
+  // Generate the specified number of images
+  const imagePromises = []
+  for (let i = 0; i < numberOfImages; i++) {
+    const variationText = i > 0 ? `, variation ${i + 1}` : ''
+    imagePromises.push(
+      openai.images.generate({
+        model: 'dall-e-3',
+        prompt: `${stylePrompt}${variationText}`,
+        size: '1024x1024',
+        quality: 'hd',
+        n: 1,
+      })
+    )
+  }
 
+  const images = await Promise.all(imagePromises)
   return images.flatMap(img => img.data?.map(item => item.url!) || [])
 }
 

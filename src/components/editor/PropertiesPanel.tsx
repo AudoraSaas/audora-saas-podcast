@@ -186,7 +186,9 @@ export function PropertiesPanel({
 
             {userPlan === 'free' && (
               <div className="text-xs text-gray-500 bg-gray-50 p-2 rounded">
-                Free plan: {coverArts.length}/2 images used (1 initial + 1 regeneration)
+                Free plan: {coverArts.length}/1 image generated (regeneration replaces previous)
+                <br />
+                Images generated in HD quality for better results
               </div>
             )}
 
@@ -210,13 +212,37 @@ export function PropertiesPanel({
                         <img
                           src={coverArt.imageUrl}
                           alt="Cover art"
-                          className="w-full h-32 object-cover rounded-lg border-2 border-gray-200"
+                          className="w-full h-32 object-cover rounded-lg border-2 border-gray-200 cursor-pointer hover:border-primary transition-colors"
                           onError={(e) => {
-                            console.error('Image failed to load:', coverArt.imageUrl)
-                            e.currentTarget.src = '/placeholder-image.png' // Fallback image
+                            console.error('Image failed to load:', coverArt.imageUrl, {
+                              id: coverArt.id,
+                              isTemporary: coverArt.id.startsWith('temp-'),
+                              timestamp: new Date().toISOString()
+                            })
+
+                            // Try to reload once after a delay
+                            const img = e.currentTarget
+                            if (!img.dataset.retryAttempted) {
+                              img.dataset.retryAttempted = 'true'
+                              setTimeout(() => {
+                                console.log('Retrying image load:', coverArt.imageUrl)
+                                img.src = coverArt.imageUrl + '?retry=' + Date.now()
+                              }, 2000)
+                            } else {
+                              // Show fallback on second failure
+                              img.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIwIiBoZWlnaHQ9IjMyMCIgdmlld0JveD0iMCAwIDMyMCAzMjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIzMjAiIGhlaWdodD0iMzIwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xMjAgMTIwSDIwMFYyMDBIMTIwVjEyMFoiIGZpbGw9IiNEMUQ1REIiLz4KPHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4PSIxMjgiIHk9IjEyOCI+CjxwYXRoIGQ9Ik00MCAxNkM0MCAxMi42ODYzIDQyLjY4NjMgMTAgNDYgMTBIMTguMDA5QzEzLjU4MTcgMTAgMTAgMTMuNTgxNyAxMCAxOC4wMDlWNDUuOTkxQzEwIDUwLjQxODMgMTMuNTgxNyA1NCAxOC4wMDkgNTRINDZDNDkuMzEzNyA1NCA1MiA1MS4zMTM3IDUyIDQ4VjE2SDQwWiIgZmlsbD0iIzlDQUNBRSIvPgo8L3N2Zz4KPC9zdmc+'
+                            }
                           }}
                           onLoad={() => {
-                            console.log('Image loaded successfully:', coverArt.imageUrl)
+                            console.log('Image loaded successfully:', coverArt.imageUrl, {
+                              id: coverArt.id,
+                              isTemporary: coverArt.id.startsWith('temp-'),
+                              timestamp: new Date().toISOString()
+                            })
+                          }}
+                          onClick={() => {
+                            // Open image in new tab for better viewing
+                            window.open(coverArt.imageUrl, '_blank')
                           }}
                         />
                       ) : (
@@ -250,9 +276,11 @@ export function PropertiesPanel({
                 <p className="text-sm text-gray-500">No cover arts generated yet</p>
               </div>
             )}
-          </CardContent>
+
+            </CardContent>
         )}
       </Card>
+
     </div>
   )
 }

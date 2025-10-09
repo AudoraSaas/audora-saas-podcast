@@ -27,7 +27,8 @@ export async function uploadFile(
 
   return {
     key,
-    url: `https://${bucketName}.s3.${process.env.AWS_REGION!}.amazonaws.com/${key}`
+    publicUrl: `https://${bucketName}.s3.${process.env.AWS_REGION!}.amazonaws.com/${key}`,
+    url: `https://${bucketName}.s3.${process.env.AWS_REGION!}.amazonaws.com/${key}` // Keep for backward compatibility
   }
 }
 
@@ -38,6 +39,30 @@ export async function getSignedFileUrl(key: string, expiresIn = 3600) {
   })
 
   return await getSignedUrl(s3Client, command, { expiresIn })
+}
+
+export async function getAccessibleUrl(key: string, publicUrl?: string) {
+  // First try to use the public URL (if it exists and accessible)
+  if (publicUrl) {
+    try {
+      // Test if the public URL is accessible
+      const response = await fetch(publicUrl, { method: 'HEAD' })
+      if (response.ok) {
+        return publicUrl
+      }
+    } catch (error) {
+      console.log('Public URL not accessible, falling back to presigned URL:', error)
+    }
+  }
+
+  // Fallback to presigned URL
+  try {
+    const presignedUrl = await getSignedFileUrl(key)
+    return presignedUrl
+  } catch (error) {
+    console.error('Failed to generate presigned URL:', error)
+    throw error
+  }
 }
 
 export async function deleteFile(key: string) {
