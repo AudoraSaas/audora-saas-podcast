@@ -28,7 +28,7 @@ export function TranscriptEditor({
               Transcript
             </CardTitle>
             <CardDescription>
-              Edit your transcript or generate it from audio
+              Generate your audio transcript in a minute
             </CardDescription>
           </div>
           {!transcript && (

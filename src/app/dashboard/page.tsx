@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { MicrophoneIcon, PlusIcon } from '@heroicons/react/24/outline'
 import { getCurrentUserFromServer } from '@/lib/user-sync'
 import { supabaseAdmin } from '@/lib/supabase'
+import { formatDate } from '@/lib/date-utils'
 
 async function getUserStats(userId: string) {
   try {
@@ -181,7 +182,7 @@ export default async function DashboardPage() {
                       <div>
                         <h4 className="font-medium">{podcast.title}</h4>
                         <p className="text-sm text-gray-600">
-                          Created {new Date(podcast.created_at).toLocaleDateString()}
+                          Created {formatDate(podcast.created_at)}
                         </p>
                       </div>
                       <div className="flex items-center space-x-2">

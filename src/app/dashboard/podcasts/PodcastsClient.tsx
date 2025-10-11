@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import { MicrophoneIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
 import { useRouter } from 'next/navigation'
+import { formatDate } from '@/lib/date-utils'
 
 interface Podcast {
   id: string
@@ -96,7 +97,7 @@ export function PodcastsClient({ initialPodcasts }: { initialPodcasts: Podcast[]
                     </span>
                   </div>
                   <CardDescription>
-                    Created on {new Date(podcast.created_at).toLocaleDateString()}
+                    Created on {formatDate(podcast.created_at)}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
