@@ -3,6 +3,7 @@ import { getAuth } from '@clerk/nextjs/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { uploadFile, generateUserFileKey } from '@/lib/s3'
 import jsPDF from 'jspdf'
+import { formatDateISO } from '@/lib/date-utils'
 
 export async function GET(request: NextRequest) {
   try {
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest) {
 
       // Add date
       doc.setFontSize(12)
-      doc.text(`Generated on ${new Date().toLocaleDateString()}`, 20, 45)
+      doc.text(`Generated on ${formatDateISO(new Date())}`, 20, 45)
 
       // Add transcript content
       doc.setFontSize(12)

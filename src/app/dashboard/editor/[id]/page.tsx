@@ -2,11 +2,9 @@
 
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { TranscriptEditor } from '@/components/editor/TranscriptEditor'
-import { PropertiesPanel } from '@/components/editor/PropertiesPanel'
+import { ModernPropertiesPanel } from '@/components/editor/ModernPropertiesPanel'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   ArrowDownTrayIcon,
   DocumentArrowDownIcon,
@@ -330,20 +328,20 @@ export default function EditorPage() {
 
   if (isLoading) {
     return (
-      <DashboardLayout>
+      <div className="min-h-screen bg-gray-50">
         <div className="p-6">
           <div className="text-center py-12">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
             <p className="mt-4 text-gray-600">Loading podcast...</p>
           </div>
         </div>
-      </DashboardLayout>
+      </div>
     )
   }
 
   if (!podcast) {
     return (
-      <DashboardLayout>
+      <div className="min-h-screen bg-gray-50">
         <div className="p-6">
           <div className="text-center py-12">
             <h3 className="text-lg font-medium text-gray-900 mb-2">Podcast not found</h3>
@@ -354,12 +352,12 @@ export default function EditorPage() {
             </Button>
           </div>
         </div>
-      </DashboardLayout>
+      </div>
     )
   }
 
   return (
-    <DashboardLayout>
+    <div className="min-h-screen bg-gray-50">
       <div className="p-6">
         <div className="flex justify-between items-center mb-8">
           <div className="flex items-center gap-4">
@@ -405,8 +403,8 @@ export default function EditorPage() {
           </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2">
+        <div className="flex flex-col lg:flex-row gap-6">
+          <div className="flex-1">
             <TranscriptEditor
               transcript={transcript}
               onTranscriptChange={setTranscript}
@@ -415,8 +413,8 @@ export default function EditorPage() {
             />
           </div>
 
-          <div>
-            <PropertiesPanel
+          <div className="w-full lg:w-80 flex-shrink-0">
+            <ModernPropertiesPanel
               title={title}
               onTitleChange={handleTitleChange}
               summary={summary}
@@ -435,6 +433,6 @@ export default function EditorPage() {
           </div>
         </div>
       </div>
-    </DashboardLayout>
+    </div>
   )
 }
