@@ -66,6 +66,12 @@ export async function POST(request: NextRequest) {
       .eq('id', podcastId)
 
     try {
+      // Update status to show downloading progress
+      await supabaseAdmin
+        .from('podcasts')
+        .update({ processing_info: 'Downloading audio file...' })
+        .eq('id', podcastId)
+
       // Get signed URL for audio file
       console.log('🔗 Getting signed URL for audio file...')
       const audioUrl = await getSignedFileUrl(podcast.audio_file_key, 3600)
@@ -85,14 +91,20 @@ export async function POST(request: NextRequest) {
 
       // Check audio file size and estimate processing time
       console.log('🔍 Checking if audio needs chunking...')
+      await supabaseAdmin
+        .from('podcasts')
+        .update({ processing_info: 'Analyzing audio file...' })
+        .eq('id', podcastId)
+
       const chunker = new AudioChunker()
       const needsChunking = await chunker.needsChunking(audioBuffer)
       console.log('📊 Needs chunking:', needsChunking)
       let duration = 0
-      
+
       try {
         duration = await chunker.getAudioDuration(audioBuffer)
-        
+        console.log(`🎵 Audio duration: ${Math.round(duration / 60)} minutes`)
+
         // Validate duration limit (60 minutes = 3600 seconds)
         if (duration > 3600) {
           return NextResponse.json({
@@ -113,9 +125,9 @@ export async function POST(request: NextRequest) {
 
       // Update status with additional info for chunked processing
       let processingInfoSupported = true
-      const statusUpdate = needsChunking 
+      const statusUpdate = needsChunking
         ? { status: 'processing', processing_info: `Processing large audio file (${Math.round(duration / 60)} minutes) in chunks...` }
-        : { status: 'processing' }
+        : { status: 'processing', processing_info: 'Processing audio file...' }
       
       const { error: statusUpdateError } = await supabaseAdmin
         .from('podcasts')
@@ -185,7 +197,7 @@ export async function POST(request: NextRequest) {
             .update(retryPayload)
             .eq('id', podcastId)
           if (!retryUpdateError) {
-            updateError = undefined
+            updateError = null
           } else {
             console.error('❌ Supabase update retry error:', retryUpdateError?.message)
             throw new Error(`Failed to update podcast with transcript: ${retryUpdateError?.message || 'unknown database error'}`)

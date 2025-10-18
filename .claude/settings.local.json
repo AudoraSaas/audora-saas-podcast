@@ -5,7 +5,11 @@
       "Bash(npm init:*)",
       "Bash(npm install:*)",
       "Bash(npm run build:*)",
-      "Bash(supabase db push:*)"
+      "Bash(supabase db push:*)",
+      "Bash(C:\\ffmpeg\\bin\\ffmpeg.exe:*)",
+      "Bash(\"C:\\ffmpeg\\bin\\ffprobe.exe\":*)",
+      "Bash(node:*)",
+      "Bash(del:*)"
     ],
     "deny": [],
     "ask": []

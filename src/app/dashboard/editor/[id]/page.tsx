@@ -105,16 +105,40 @@ export default function EditorPage() {
     if (!podcastId) return
 
     setIsGeneratingTranscript(true)
+    let statusPollingInterval: NodeJS.Timeout | undefined
+
     try {
+      // Start status polling
+      statusPollingInterval = setInterval(async () => {
+        try {
+          const response = await fetch(`/api/podcasts/${podcastId}`)
+          if (response.ok) {
+            const data = await response.json()
+            const updatedPodcast = data.podcast
+            if (updatedPodcast.processing_info) {
+              console.log('Status update:', updatedPodcast.processing_info)
+              // The processing info will be automatically picked up by the TranscriptEditor component
+            }
+          }
+        } catch (error) {
+          console.error('Error polling status:', error)
+        }
+      }, 2000) // Poll every 2 seconds
+
       const response = await fetch('/api/transcript/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ podcastId }),
       })
 
+      clearInterval(statusPollingInterval)
+
       if (response.ok) {
         const result = await response.json()
         setTranscript(result.transcript)
+
+        // Reload podcast data to get updated duration and status
+        await loadPodcast()
       } else {
         let serverMessage = 'Failed to generate transcript'
         try {
@@ -129,6 +153,9 @@ export default function EditorPage() {
       console.error('Transcript generation error:', error)
       alert(error instanceof Error ? error.message : 'Failed to generate transcript. Please try again.')
     } finally {
+      if (statusPollingInterval) {
+        clearInterval(statusPollingInterval)
+      }
       setIsGeneratingTranscript(false)
     }
   }
@@ -421,6 +448,7 @@ export default function EditorPage() {
               isGenerating={isGeneratingTranscript}
               duration={podcast?.duration}
               processingInfo={podcast?.processing_info}
+              podcastId={podcastId}
             />
           </div>
 
