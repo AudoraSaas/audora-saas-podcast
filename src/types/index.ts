@@ -18,6 +18,8 @@ export interface Podcast {
   summary?: string;
   seoTitle?: string;
   status: 'draft' | 'processing' | 'completed';
+  duration?: number; // Duration in seconds
+  processing_info?: string; // Additional processing status info
   createdAt: Date;
   updatedAt: Date;
 }
@@ -39,6 +41,12 @@ export interface GeneratedContent {
   contentType: 'title' | 'summary' | 'transcript';
   content: string;
   aiModel: string;
+  metadata?: {
+    duration?: number;
+    chunked?: boolean;
+    file_size?: number;
+    [key: string]: any;
+  };
   createdAt: Date;
 }
 
