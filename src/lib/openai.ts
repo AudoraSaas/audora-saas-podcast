@@ -86,28 +86,36 @@ export async function generateTranscript(
     const chunks = await chunker.chunkAudio(audioBuffer)
     const transcripts: string[] = []
     
-    // Process each chunk
+    // Process each chunk with status updates
     for (let i = 0; i < chunks.length; i++) {
       const chunk = chunks[i]
-      console.log(`Processing chunk ${i + 1}/${chunks.length} (${chunk.startTime}s - ${chunk.endTime}s)`)
-      
+      console.log(`🎯 Processing chunk ${i + 1}/${chunks.length} (${chunk.startTime.toFixed(1)}s - ${chunk.endTime.toFixed(1)}s)`)
+
+      // Update status to show current chunk progress (this will be visible in the UI if polling)
+      if (typeof window !== 'undefined' && chunks.length > 1) {
+        // Note: In a real implementation, you might use WebSocket or Server-Sent Events
+        // For now, the processing info will be updated after completion
+        console.log(`🔄 Processing chunk ${i + 1} of ${chunks.length}...`)
+      }
+
       try {
         const transcription = await openai.audio.transcriptions.create({
           file: new File([new Uint8Array(chunk.buffer)], `audio_chunk_${i}.mp3`, { type: 'audio/mpeg' }),
           model: 'whisper-1',
         })
-        
+
         transcripts.push(transcription.text)
+        console.log(`✅ Chunk ${i + 1} transcribed: ${transcription.text.length} characters`)
       } catch (error: any) {
-        console.error(`Error transcribing chunk ${i}:`, error)
-        
+        console.error(`❌ Error transcribing chunk ${i}:`, error)
+
         // For chunked processing, we can be more lenient and continue with other chunks
         if (error?.status === 401) {
           throw new Error('OpenAI API key is invalid or missing')
         } else if (error?.status === 429) {
           throw new Error('OpenAI API quota exceeded or rate limit reached')
         } else {
-          console.warn(`Chunk ${i} failed, continuing with other chunks`)
+          console.warn(`⚠️ Chunk ${i} failed, continuing with other chunks`)
           // Continue with other chunks, use empty string for failed chunk
           transcripts.push('')
         }
