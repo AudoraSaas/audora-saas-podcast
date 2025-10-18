@@ -68,6 +68,8 @@ export default function EditorPage() {
         summary: podcastData.podcast.summary,
         seoTitle: podcastData.podcast.seo_title,
         status: podcastData.podcast.status,
+        duration: podcastData.podcast.duration,
+        processing_info: podcastData.podcast.processing_info,
         createdAt: new Date(podcastData.podcast.created_at),
         updatedAt: new Date(podcastData.podcast.updated_at)
       }
@@ -114,11 +116,18 @@ export default function EditorPage() {
         const result = await response.json()
         setTranscript(result.transcript)
       } else {
-        throw new Error('Failed to generate transcript')
+        let serverMessage = 'Failed to generate transcript'
+        try {
+          const err = await response.json()
+          serverMessage = err?.error || err?.message || serverMessage
+        } catch (_) {
+          // ignore parse errors
+        }
+        throw new Error(serverMessage)
       }
     } catch (error) {
       console.error('Transcript generation error:', error)
-      alert('Failed to generate transcript. Please try again.')
+      alert(error instanceof Error ? error.message : 'Failed to generate transcript. Please try again.')
     } finally {
       setIsGeneratingTranscript(false)
     }
@@ -410,6 +419,8 @@ export default function EditorPage() {
               onTranscriptChange={setTranscript}
               onGenerateTranscript={handleGenerateTranscript}
               isGenerating={isGeneratingTranscript}
+              duration={podcast?.duration}
+              processingInfo={podcast?.processing_info}
             />
           </div>
 

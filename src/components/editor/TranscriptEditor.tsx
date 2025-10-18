@@ -10,13 +10,17 @@ interface TranscriptEditorProps {
   onTranscriptChange: (transcript: string) => void
   onGenerateTranscript: () => void
   isGenerating: boolean
+  duration?: number
+  processingInfo?: string
 }
 
 export function TranscriptEditor({
   transcript,
   onTranscriptChange,
   onGenerateTranscript,
-  isGenerating
+  isGenerating,
+  duration,
+  processingInfo
 }: TranscriptEditorProps) {
   return (
     <Card className="h-full">
@@ -28,7 +32,10 @@ export function TranscriptEditor({
               Transcript
             </CardTitle>
             <CardDescription>
-              Generate your audio transcript in a minute
+              {duration 
+                ? `Generate transcript for ${Math.round(duration / 60)} minute audio file`
+                : 'Generate your audio transcript in a minute'
+              }
             </CardDescription>
           </div>
           {!transcript && (
@@ -39,7 +46,10 @@ export function TranscriptEditor({
               className="flex items-center gap-2"
             >
               <SparklesIcon className="h-4 w-4" />
-              {isGenerating ? 'Generating...' : 'Generate'}
+              {isGenerating 
+                ? (processingInfo || 'Generating...') 
+                : (duration && duration > 300 ? 'Generate (Large File)' : 'Generate')
+              }
             </Button>
           )}
         </div>
@@ -54,7 +64,10 @@ export function TranscriptEditor({
         />
         {transcript && (
           <div className="mt-4 flex justify-between items-center text-sm text-gray-600">
-            <span>{transcript.split(' ').length} words</span>
+            <div className="flex gap-4">
+              <span>{transcript.split(' ').length} words</span>
+              {duration && <span>{Math.round(duration / 60)} min audio</span>}
+            </div>
             <span>{Math.ceil(transcript.split(' ').length / 150)} min read</span>
           </div>
         )}

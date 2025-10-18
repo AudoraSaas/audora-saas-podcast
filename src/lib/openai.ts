@@ -1,16 +1,127 @@
 import OpenAI from 'openai'
+import AudioChunker from './audio-chunker'
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY!,
 })
 
-export async function generateTranscript(audioBuffer: Buffer): Promise<string> {
-  const transcription = await openai.audio.transcriptions.create({
-    file: new File([new Uint8Array(audioBuffer)], 'audio.mp3', { type: 'audio/mpeg' }),
-    model: 'whisper-1',
-  })
-
-  return transcription.text
+export async function generateTranscript(
+  audioBuffer: Buffer,
+  options?: { mime?: string; filename?: string }
+): Promise<string> {
+  console.log('🔧 OpenAI generateTranscript called with buffer size:', audioBuffer.length)
+  
+  // Check API key first
+  if (!process.env.OPENAI_API_KEY) {
+    console.error('❌ OPENAI_API_KEY not found in environment variables')
+    throw new Error('OpenAI API key is not configured')
+  }
+  console.log('✅ OpenAI API key found')
+  
+  const chunker = new AudioChunker()
+  
+  // Check if file needs chunking
+  console.log('🔍 Checking if file needs chunking...')
+  const needsChunking = await chunker.needsChunking(audioBuffer)
+  console.log('📊 Needs chunking:', needsChunking)
+  
+  if (!needsChunking) {
+     // Process single file directly - no FFmpeg needed
+    console.log('📄 Processing single file directly...')
+    const mime = options?.mime || 'audio/mpeg'
+    // Map mime to reasonable filename extension
+    const defaultNameByMime: Record<string, string> = {
+      'audio/mpeg': 'audio.mp3',
+      'audio/mp3': 'audio.mp3',
+      'audio/wav': 'audio.wav',
+      'audio/x-wav': 'audio.wav',
+      'audio/webm': 'audio.webm',
+      'audio/mp4': 'audio.m4a',
+      'audio/x-m4a': 'audio.m4a',
+      'audio/aac': 'audio.aac',
+      'audio/ogg': 'audio.ogg',
+    }
+    const filename = options?.filename || defaultNameByMime[mime] || 'audio.bin'
+    console.log('🧾 Using mime/filename:', mime, filename)
+    try {
+      console.log('🤖 Calling OpenAI transcription API...')
+      const transcription = await openai.audio.transcriptions.create({
+        file: new File([new Uint8Array(audioBuffer)], filename, { type: mime }),
+        model: 'whisper-1',
+      })
+      console.log('✅ OpenAI transcription successful')
+      return transcription.text
+    } catch (error: any) {
+      console.error('❌ OpenAI transcription error:', error)
+      console.error('Error details:', {
+        status: error?.status,
+        message: error?.message,
+        code: error?.code,
+        type: error?.type
+      })
+      
+      if (error?.status === 401) {
+        throw new Error('OpenAI API key is invalid or missing')
+      } else if (error?.status === 429) {
+        throw new Error('OpenAI API quota exceeded or rate limit reached')
+      } else if (error?.status === 413) {
+        throw new Error('Audio file is too large for OpenAI API')
+      } else if (error?.message?.includes('format')) {
+        throw new Error('Unsupported audio file format')
+      } else {
+        throw new Error(`OpenAI API error: ${error?.message || 'Unknown error'}`)
+      }
+    }
+  }
+  
+  // For large files, validate that ffmpeg is available for chunking
+  const hasFFmpeg = await chunker.validateDependencies()
+  
+  if (!hasFFmpeg) {
+    throw new Error('Audio file is too large (>25MB) and requires FFmpeg for chunking. Please install FFmpeg or use a smaller audio file.')
+  }
+  
+  // Process large file with chunking
+  try {
+    const chunks = await chunker.chunkAudio(audioBuffer)
+    const transcripts: string[] = []
+    
+    // Process each chunk
+    for (let i = 0; i < chunks.length; i++) {
+      const chunk = chunks[i]
+      console.log(`Processing chunk ${i + 1}/${chunks.length} (${chunk.startTime}s - ${chunk.endTime}s)`)
+      
+      try {
+        const transcription = await openai.audio.transcriptions.create({
+          file: new File([new Uint8Array(chunk.buffer)], `audio_chunk_${i}.mp3`, { type: 'audio/mpeg' }),
+          model: 'whisper-1',
+        })
+        
+        transcripts.push(transcription.text)
+      } catch (error: any) {
+        console.error(`Error transcribing chunk ${i}:`, error)
+        
+        // For chunked processing, we can be more lenient and continue with other chunks
+        if (error?.status === 401) {
+          throw new Error('OpenAI API key is invalid or missing')
+        } else if (error?.status === 429) {
+          throw new Error('OpenAI API quota exceeded or rate limit reached')
+        } else {
+          console.warn(`Chunk ${i} failed, continuing with other chunks`)
+          // Continue with other chunks, use empty string for failed chunk
+          transcripts.push('')
+        }
+      }
+    }
+    
+    // Merge all transcripts
+    const mergedTranscript = chunker.mergeTranscripts(chunks, transcripts)
+    return mergedTranscript
+    
+  } catch (error) {
+    console.error('Error in chunked transcription:', error)
+    throw new Error('Failed to process audio file. Please try again or use a smaller file.')
+  }
 }
 
 export async function generateTitle(transcript: string): Promise<string[]> {
